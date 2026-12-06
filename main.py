@@ -1,7 +1,24 @@
+"""Original command-line version of RecipeFinder.
+
+Allows users to enter available ingredients, corrects
+possible spelling errors, calculates recipe match
+percentages, and displays ranked recipe recommendations
+with missing ingredients.
+
+This is Version 1 of RecipeFinder. The current Streamlit
+web application is implemented in app.py.
+
+To run the command-line version:
+    python main.py
+"""
+
 import pandas as pd
 from rapidfuzz import process, fuzz
+from pathlib import Path
 
-recipes = pd.read_csv("recipes.csv")
+# Locate and load the original dataset
+DATA_DIR = Path(__file__).parent
+recipes = pd.read_csv(DATA_DIR / "recipes.csv")
 
 print("Welcome to RecipeFinder!")
 
@@ -56,7 +73,7 @@ for index, row in recipes.iterrows():
         if item not in ingredient_list:
             missing.append(item)
 
-# Calculat match percentage
+    # Calculate match percentage
     total = len(recipe_ingredients)
     matched = total - len(missing)
 
@@ -65,14 +82,8 @@ for index, row in recipes.iterrows():
     else:
         match_percentage = 0
 
-#    if len(missing) == 0:
-#        print("You can make:", recipe_name)
-#    else:
-#        print(recipe_name, "- Missing:", missing)
 
-#    print(f"Match: {match_percentage:.0f}%")
-
-# Store recipe results
+    # Store recipe results
     recipe_results.append({
         "name": recipe_name,
         "match": match_percentage,
@@ -94,13 +105,16 @@ for index, recipe in enumerate(recipe_results, start=1):
     if len(recipe["missing"]) == 0:
         print("   Missing ingredients: None")
     else:
-        print("   Missing ingrediends:", ", ".join(recipe["missing"]))
-# print(recipe_results)
+        print("   Missing ingredients:", ", ".join(recipe["missing"]))
+
 
 # Select a recipe
 choice = input("\nEnter a recipe number to view details: ")
 
 # Get the selected recipe
+# GOTCHA: The recipe number must be a valid positive integer
+# within the range of available recipes.
+# TODO: Add input validation and error handling.
 selected_recipe = recipe_results[int(choice) - 1]
 
 print("\n===== Selected Recipe =====")

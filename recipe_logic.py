@@ -1,21 +1,62 @@
+"""Core recipe matching module for RecipeFinder.
+
+Loads recipes from a CSV file, normalizes user ingredients,
+corrects possible spelling errors using fuzzy mathching,
+calculates recipe match percentages, and returns ranked recipe recommendations.
+
+This module is imported by the Streamlit application in app.py.
+"""
+
 import pandas as pd
 from rapidfuzz import process, fuzz
 from pathlib import Path
 
+# Locate the dataset relative to this module
 DATA_DIR = Path(__file__).parent
 
 # Load recipes from the expanded dataset
 recipes = pd.read_csv(DATA_DIR / "recipes_CH.csv")
 
-
+# Remove leading and trailing whitespace from recipe names
 recipes["name"] = recipes["name"].str.strip()
 
+# Remove duplicate recipes by name and keep the first occurrence
 recipes = recipes.drop_duplicates(
     subset=["name"],
     keep="first"
 ).reset_index(drop=True)
 
 def find_recipes(ingredients, min_match=1):
+    """Find and rank recipes based on available ingredients.
+
+    Normalize user input, remove duplicate ingredients,
+    correct possible spelling errors using fuzzy matching,
+    and calculate recipe match percentages.
+
+    Args:
+        ingredients (str): Comma-separated ingredients entered
+            or selected by the user.
+        min_match (int or float): Minimum match percentage
+            required for a recipe to be included. Defaults to 1.
+
+    Returns:
+        tuple: A pair containing:
+            - recipe_results (list of dict): Matching recipes
+              sorted by match percentage in descending order.
+              Each dictionary contains the recipe name, match
+              percentage, required ingredients, missing
+              ingredients, and cooking instructions.
+            - corrections (list of tuple): Pairs of original
+              and corrected ingredient names.
+
+        Returns two empty lists if no ingredients are provided.
+
+    Raises:
+        AttributeError: If ingredients does not support the
+            split method.
+        TypeError: If min_match cannot be compared with a
+            numeric match percentage.
+    """
 
     # Convert user input into a list
     ingredient_list = [
@@ -31,6 +72,7 @@ def find_recipes(ingredients, min_match=1):
         return [], []
 
     # Get all ingredients from recipes
+    # TODO: Cache the ingredient vocabulary for larger datasets.
     all_ingredients = []
 
     for index, row in recipes.iterrows():
@@ -43,6 +85,7 @@ def find_recipes(ingredients, min_match=1):
                 all_ingredients.append(item)
 
     # Correct possible spelling mistakes
+    # GOTCHA: Similar ingredient names may be corrected incorrectly.
     corrected_ingredients = []
     corrections = []
 
@@ -53,7 +96,7 @@ def find_recipes(ingredients, min_match=1):
             scorer=fuzz.ratio
         )
 
-        if match and match[1] >= 80:
+        if match and match[1] >= 80:  # Minimum similarity score
             corrected_ingredients.append(match[0])
             if item != match[0]:
                 corrections.append((item, match[0]))

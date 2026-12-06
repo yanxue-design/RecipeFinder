@@ -1,5 +1,14 @@
-# To run the application, use the following command in the terminal:
-# streamlit run app.py
+
+"""Streamlit web application for RecipeFinder.
+
+Provides ingredient selection, recipe recommendations,
+match filtering, sorting, and favorite recipe management.
+
+Recipe matching is handled by the recipe_logic module.
+
+To run the application:
+    streamlit run app.py
+"""
 
 import re
 
@@ -8,6 +17,9 @@ import html
 import streamlit as st
 from recipe_logic import find_recipes
 
+# Custom CSS for the Streamlit user interface.
+# Styles buttons, recipe cards, navigation tabs.
+# match percentage badges, and favorite icons.
 st.markdown("""
 <style>
 div.stButton>button[kind="primary"] {
@@ -101,7 +113,7 @@ div.stButton>button[kind="primary"] {
 }
 
 /* Reduce spacing between cooking steps */
-[data-testid="stExpanderDetails"] 
+[data-testid="stExpanderDetails"]
 [data-testid="stMarkdownContainer"] {
     margin-bottom: 0 !important;
 }
@@ -231,8 +243,15 @@ div[class*="st-key-save_"] button [data-testid="stIconMaterial"] {
 </style>
 """, unsafe_allow_html=True)
 
-# Display cooking instructions as numbered steps
 def display_cooking_steps(instructions):
+    """Display cooking instructions as numbered steps.
+
+    Args:
+        instructions (str): Cooking instructions from a recipe.
+
+    Returns:
+        None: Displays numbered  steps in the Streamlit interface.
+    """
     steps = [
         step.strip()
         for step in re.split(r"(?<=[.!?])\s+", instructions.strip())
@@ -242,8 +261,16 @@ def display_cooking_steps(instructions):
     for index, step in enumerate(steps, start=1):
         st.markdown(f"**{index:02d}.** {step}")
 
-# Display ingredients as rounded chips
 def display_ingredient_chips(ingredients, missing=False):
+    """Display ingredients as comma-separated text.
+
+    Args:
+        ingredients (list): List of ingredients to display.
+        missing (bool): Whether to highlight missing ingredients in orange. Defaults to False.
+
+    Returns:
+        None: Displays ingredients in the Streamlit interface.
+    """
     color = "#FF5A00" if missing else "#374151"
 
     ingredient_text = ", ".join(
@@ -258,6 +285,8 @@ def display_ingredient_chips(ingredients, missing=False):
     )
 
 # Initialize favorite recipes
+# GOTCHA: Favorites are stored in session state
+# and are not preserved across new sesstions.
 if "favorites" not in st.session_state:
     st.session_state.favorites = {}
 
@@ -271,6 +300,14 @@ if "page" not in st.session_state:
 
 # Return to search page and restore ingredients
 def go_to_search():
+    """Navigate back to the ingredients selection page.
+
+    Restores previously selected and manual entered
+    ingredients from session state.
+
+    Returns:
+        None
+    """
     st.session_state.page = "search"
 
     for category, selected in st.session_state.get(
@@ -298,8 +335,15 @@ ingredients_options = {
     ]
 }
 
-# Navigate to My Favorities
 def go_to_favorites():
+    """Navigate to the My Favorites page.
+
+    Preserve ingredient selections and manual input
+    when leaving the search page.
+
+    Returns:
+        None
+    """
     if st.session_state.page == "search":
         st.session_state.saved_ingredients = {
             category: list(st.session_state.get(category, []))
@@ -338,9 +382,14 @@ if st.session_state.page != "results":
         unsafe_allow_html=True
     )
 
-
-# Clear all selected ingredients
 def clear_ingredients():
+    """Clear all selected ingredients and manual input.
+
+    Reset ingredient selection values in Streamlit session state.
+
+    Returns:
+        None
+    """
     for category in ingredients_options:
         st.session_state[category] = []
 
@@ -409,7 +458,7 @@ if st.session_state.page == "search":
 
     # Search button
     if st.button(
-        "Find Recipes", 
+        "Find Recipes",
         type="primary",
         disabled=len(all_ingredients) == 0
     ):
@@ -437,7 +486,7 @@ if st.session_state.page == "search":
             st.warning("Please enter at least one ingredient.")
 
 
-# Display saved search results 
+# Display saved search results
 results = st.session_state.search_results
 
 if st.session_state.page == "results" and results is not None:
@@ -469,7 +518,7 @@ if st.session_state.page == "results" and results is not None:
             unsafe_allow_html=True
         )
 
-        
+
         corrections = st.session_state.get("search_corrections", [])
 
         if results:
@@ -575,7 +624,7 @@ if st.session_state.page == "results" and results is not None:
 
                         st.markdown(f"**{index:02d}.** {step}")
 
-                    
+
                     # Save or remove favorite recipes
                     recipe_name = recipe["name"]
 
@@ -636,7 +685,7 @@ if st.session_state.page == "favorites":
                 for index, step in enumerate(steps, start=1):
                     st.markdown(f"**{index:02d}.** {step}")
 
-                
+
                 # Remove from favorites
                 spacer, favorite_col = st.columns([7, 1.5])
 
